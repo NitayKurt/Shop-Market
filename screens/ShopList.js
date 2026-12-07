@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
 import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, SectionList, Image, TouchableWithoutFeedback, Keyboard } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { collection, getDocs, doc, updateDoc } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
 import { FIRESTORE_DB } from '../firebase-config';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Header from '../components/Header';
@@ -23,29 +23,41 @@ export default function ShopList({ navigation, setUser, user }) {
   const [dataId, setDataId] = useState('');
   const categories = categoriesJSON.categories;
 
-  const getData = useCallback(async () => {
-    try {
-      const productsRef = collection(FIRESTORE_DB, "products");
-      const querySnapshot = await getDocs(productsRef);
-      if (!querySnapshot.empty) {
-        const docData = querySnapshot.docs[0].data();
-        const docId = querySnapshot.docs[0].id;
-        const cleanedItems = docData.items.map(it => ({ ...it, name: cleanName(it.name) }));
-        setDataId(docId);
-        setLastEditor(docData.editor);
-        setLastEditAt(docData.date);
-        setItems(cleanedItems);
-        Alert.alert('Success', 'List updated ✅');
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Error getting list ❌');
-      console.log("Error getting documents: ", error);
-    }
-  }, []);
-
-  useEffect(() => { getData(); }, [getData]);
-
   const cleanName = useCallback(name => name.replace(/[?.!]/g, '').trim(), []);
+
+  useEffect(() => {
+    const productsRef = query(collection(FIRESTORE_DB, 'products'), limit(1));
+    const unsubscribe = onSnapshot(
+      productsRef,
+      querySnapshot => {
+        if (querySnapshot.empty) {
+          setDataId('');
+          setLastEditor('');
+          setLastEditAt('');
+          setItems([]);
+          return;
+        }
+
+        const listDoc = querySnapshot.docs[0];
+        const docData = listDoc.data();
+        const cleanedItems = (docData.items || []).map(it => ({
+          ...it,
+          name: cleanName(it.name),
+        }));
+
+        setDataId(listDoc.id);
+        setLastEditor(docData.editor || '');
+        setLastEditAt(docData.date || '');
+        setItems(cleanedItems);
+      },
+      error => {
+        Alert.alert('Error', 'Error getting list ❌');
+        console.error('Error listening to the list:', error);
+      }
+    );
+
+    return unsubscribe;
+  }, [cleanName]);
 
   const sections = useMemo(() => {
     const lookup = {};
@@ -181,9 +193,6 @@ export default function ShopList({ navigation, setUser, user }) {
               <TouchableOpacity onPress={sendList}>
                 <FontAwesome style={[styles.buttonBase, styles.saveButton]} name="send" size={24} color="white"/>
               </TouchableOpacity>
-              <TouchableOpacity onPress={getData}>
-                <FontAwesome style={[styles.buttonBase, styles.refreshButton]} name="refresh" size={24} color="white"/>
-              </TouchableOpacity>
               <TouchableOpacity onPress={clearList}>
                 <AntDesign style={[styles.buttonBase, styles.clearButton]} name="delete" size={24} color="white"/>
               </TouchableOpacity>
@@ -274,9 +283,6 @@ const styles = StyleSheet.create({
   },
   saveButton: { 
     backgroundColor: '#4caf50' 
-  },
-  refreshButton: { 
-    backgroundColor: '#00B0FF' 
   },
   clearButton: { 
     backgroundColor: '#f44336' 
