@@ -232,9 +232,8 @@ const styles = StyleSheet.create({
     color: '#1E92C4', 
     borderColor: '#1E92C4', 
     borderWidth: 2, 
-    borderRadius: 5, 
-    padding: 10, 
-    margin: 20, 
+    borderRadius: 5,
+    padding: 10,  
     backgroundColor: 'white', 
     width: '80%' 
   },
@@ -274,7 +273,8 @@ const styles = StyleSheet.create({
     borderTopColor:"#1E92C4", 
     borderTopWidth: 1, 
     backgroundColor: '#82BDC1', 
-    padding: 10 
+    padding: 5 ,
+    bottom: 5,
   },
   buttonBase: { 
     padding: 10, 
