@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, SectionList, Image, TouchableWithoutFeedback, Keyboard } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, SectionList, Image, } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { collection, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
 import { FIRESTORE_DB } from '../firebase-config';
